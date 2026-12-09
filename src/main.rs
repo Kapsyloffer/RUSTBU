@@ -1,15 +1,37 @@
 use axum::{routing::get, Router};
+use clap::Parser;
 use rustbu::{api::handle_socket::*, rules::game_holder::GameHolder};
+
+/// Command line arguments
+#[derive(Parser)]
+#[command(version)]
+struct Args {
+    /// Use this flag to run as just a server (default False)
+    #[arg(long, default_value_t = false)]
+    server: bool,
+
+    /// Set hosting ip (Default 0.0.0.0)
+    #[arg(long, default_value = "0.0.0.0")]
+    host: String,
+
+    /// Set port (Default 4444)
+    #[arg(long, default_value_t = 4444)]
+    port: i32,
+}
 
 #[tokio::main]
 async fn main() {
-    let app = Router::new()
-        .route("/ws", get(handler))
-        .with_state(GameHolder::new());
-
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:4444")
-        .await
-        .unwrap();
-    axum::serve(listener, app).await.unwrap();
+    let args = Args::parse();
+    if args.server {
+        let port: i32 = args.port;
+        let app = Router::new()
+            .route("/ws", get(handler))
+            .with_state(GameHolder::new());
+        let address = format!("{}:{}", args.host, port);
+        let listener = tokio::net::TcpListener::bind(address.clone()).await.unwrap();
+        println!("Running server on {}", address);
+        axum::serve(listener, app).await.unwrap();
+    } else {
+        println!("Hello World");
+    }
 }
-
