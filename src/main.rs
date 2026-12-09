@@ -16,19 +16,21 @@ struct Args {
 
     /// Set port (Default 4444)
     #[arg(long, default_value_t = 4444)]
-    port: i32,
+    port: u16,
 }
 
 #[tokio::main]
 async fn main() {
     let args = Args::parse();
     if args.server {
-        let port: i32 = args.port;
+        let port: u16 = args.port;
         let app = Router::new()
             .route("/ws", get(handler))
             .with_state(GameHolder::new());
         let address = format!("{}:{}", args.host, port);
-        let listener = tokio::net::TcpListener::bind(address.clone()).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(address.clone())
+            .await
+            .unwrap();
         println!("Running server on {}", address);
         axum::serve(listener, app).await.unwrap();
     } else {
