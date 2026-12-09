@@ -1,13 +1,13 @@
 use axum::extract::ws::WebSocket;
 use axum::extract::ws::Message;
 use crate::api::game_packets::*;
-use crate::rules::game_hodler::GameHodler; 
+use crate::rules::game_holder::GameHolder; 
 use crate::rules::game_instance::Game;
 use crate::rules::game_tile::Tile;
 
 
-pub async fn fetch_game(socket: &mut WebSocket, url: &String, game_hodler: &GameHodler) {
-    let mut games = game_hodler.games.lock().unwrap().to_owned();
+pub async fn fetch_game(socket: &mut WebSocket, url: &String, game_holder: &GameHolder) {
+    let mut games = game_holder.games.lock().unwrap().to_owned();
     let Some(game) = games.get_mut(url) else {
         return;
     };
@@ -22,22 +22,22 @@ pub async fn fetch_game(socket: &mut WebSocket, url: &String, game_hodler: &Game
 }
 }
 
-pub async fn create_game(socket: &mut WebSocket, player_id: String, color: &Tile, ai: bool, game_hodler: &GameHodler) {
+pub async fn create_game(socket: &mut WebSocket, player_id: String, color: &Tile, ai: bool, game_holder: &GameHolder) {
     //Just to prevent collissions (Rare af but yaknow, just in case.)
-    let map_size = game_hodler.games.lock().unwrap().len();
+    let map_size = game_holder.games.lock().unwrap().len();
     let url = format!("{}{}", Game::generate_url(), map_size);
     println!("\n{} created game: {}\n", player_id, url);
-    game_hodler
+    game_holder
         .games
         .lock()
         .unwrap()
         .insert(url.to_owned(), Game::new_game());
 
-    game_hodler.games.lock().unwrap().get_mut(&url).unwrap().add_player(player_id, Some(*color));
+    game_holder.games.lock().unwrap().get_mut(&url).unwrap().add_player(player_id, Some(*color));
     
     //Add chumbucket if we play with AI
     if ai {
-        game_hodler.games.lock().unwrap().get_mut(&url).unwrap().add_player(String::from("ChumBucketAI"), None);
+        game_holder.games.lock().unwrap().get_mut(&url).unwrap().add_player(String::from("ChumBucketAI"), None);
     }
 
     let packet = GamePacket::GameCreated { url };
@@ -49,8 +49,8 @@ pub async fn create_game(socket: &mut WebSocket, player_id: String, color: &Tile
     }
 }
 
-pub async fn join_game(_socket: &mut WebSocket, url: &String, player_id: &String, game_hodler: &GameHodler){
-    let mut binding = game_hodler
+pub async fn join_game(_socket: &mut WebSocket, url: &String, player_id: &String, game_holder: &GameHolder){
+    let mut binding = game_holder
     .games
     .lock()
     .unwrap();
@@ -62,8 +62,8 @@ pub async fn join_game(_socket: &mut WebSocket, url: &String, player_id: &String
     }
 }
 
-pub async fn fetch_previous_moves(socket: &mut WebSocket, game_hodler: &GameHodler, url: &String) {
-    let moves_tuple = game_hodler.moves.lock().unwrap().get(url).cloned();
+pub async fn fetch_previous_moves(socket: &mut WebSocket, game_holder: &GameHolder, url: &String) {
+    let moves_tuple = game_holder.moves.lock().unwrap().get(url).cloned();
     //Just in case there are no moves previously made (Start of the game.)
     if let Some(moves_tuple) = moves_tuple{
         let packet = GamePacket::PreviousMoves{move_p: moves_tuple.0, move_a: moves_tuple.1};

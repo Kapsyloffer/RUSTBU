@@ -7,14 +7,14 @@ use crate::api::move_handling::MovementAction;
 use super::game_instance::Game;
 
 #[derive(Debug, Clone)]
-pub struct GameHodler {
+pub struct GameHolder {
     pub games: Arc<Mutex<HashMap<String, Game>>>,
     pub moves: Arc<Mutex<HashMap<String, (MovementAction, MovementAction)>>>,
 }
 
-impl GameHodler {
-    pub fn new() -> GameHodler {
-        return GameHodler {
+impl GameHolder {
+    pub fn new() -> GameHolder {
+        return GameHolder {
             games: Arc::new(Mutex::new(HashMap::new())),
             moves: Arc::new(Mutex::new(HashMap::new())),
         };
