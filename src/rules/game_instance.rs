@@ -1,7 +1,7 @@
 use rand::{distributions::Alphanumeric, Rng};
 use serde::Serialize;
 
-use super::{game_board::Board, game_tile::Tile,};
+use super::{game_board::Board, game_tile::Tile};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Game {
@@ -9,7 +9,7 @@ pub struct Game {
     player_w: String,
     boards: [Board; 4],
     turn: Tile,
-    winner: Tile, 
+    winner: Tile,
 }
 
 impl Game {
@@ -36,7 +36,7 @@ impl Game {
         }
     }
 
-    pub fn get_turn(&self) -> Tile{
+    pub fn get_turn(&self) -> Tile {
         return self.turn;
     }
 
@@ -52,13 +52,13 @@ impl Game {
         }
     }
 
-    pub fn set_winner(&mut self, t: &Tile){
+    pub fn set_winner(&mut self, t: &Tile) {
         if self.winner == Tile::Empty {
             self.winner = t.to_owned();
-        } 
+        }
     }
 
-    pub fn has_winner(&self) -> bool{
+    pub fn has_winner(&self) -> bool {
         return self.winner != Tile::Empty;
     }
 
@@ -69,7 +69,7 @@ impl Game {
                     self.player_b = player_id.clone();
                     return true;
                 }
-            },
+            }
             Some(Tile::White) => {
                 if self.player_w == "None" && self.player_b != player_id.clone() {
                     self.player_w = player_id.clone();
@@ -79,13 +79,13 @@ impl Game {
             Some(Tile::Empty) => unimplemented!(),
             None => {
                 //Join as Black if vacant.
-                if  self.player_b == "None" && self.player_w != player_id{
+                if self.player_b == "None" && self.player_w != player_id {
                     self.player_b = player_id.clone();
                     return true;
                 }
 
                 //Join as White if vacant.
-                if  self.player_w == "None" && self.player_b != player_id {
+                if self.player_w == "None" && self.player_b != player_id {
                     self.player_w = player_id.clone();
                     return true;
                 }
@@ -113,13 +113,13 @@ impl Game {
     //Used for "fancy print" in CLI.
     pub fn display(&mut self) -> String {
         let mut disp: String = String::from("\n\n\tS H O B U\n\n");
-        
+
         let red = "\x1b[31m";
         let green = "\x1b[32m";
         let reset = "\x1b[0m";
 
-        let p_w_rope = format!("\n----------- {} ---------\n\n",  &self.player_w as &str);
-        let p_b_rope = format!("\n----------- {} ---------\n\n",  &self.player_b as &str);
+        let p_w_rope = format!("\n----------- {} ---------\n\n", &self.player_w as &str);
+        let p_b_rope = format!("\n----------- {} ---------\n\n", &self.player_b as &str);
 
         //TRASH
         disp.push_str(&p_w_rope);
@@ -185,7 +185,7 @@ impl Game {
             disp.push_str("\n");
         }
         disp.push_str(&p_b_rope);
-        
+
         return String::from(disp);
     }
 

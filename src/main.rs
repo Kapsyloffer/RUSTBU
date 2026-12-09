@@ -32,6 +32,6 @@ async fn main() {
         println!("Running server on {}", address);
         axum::serve(listener, app).await.unwrap();
     } else {
-        println!("Hello World");
+        todo!()
     }
 }

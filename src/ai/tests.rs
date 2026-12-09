@@ -1,7 +1,7 @@
-use crate::rules::{game_board::Board, game_tile::Tile};
-use crate::rules::game_instance::Game;
-use crate::api::move_handling::MovementAction;
 use super::chum_bucket::ChumBucket;
+use crate::api::move_handling::MovementAction;
+use crate::rules::game_instance::Game;
+use crate::rules::{game_board::Board, game_tile::Tile};
 
 #[test]
 fn test_get_rock_positions_1() {
@@ -20,8 +20,14 @@ fn test_get_rock_positions_1() {
     let mut target_b: Vec<(i8, i8)> = Vec::new();
     target_b.push((0, 3));
 
-    assert_eq!(ChumBucket::get_rock_positions(&board, Tile::White), target_w);
-    assert_eq!(ChumBucket::get_rock_positions(&board, Tile::Black), target_b);
+    assert_eq!(
+        ChumBucket::get_rock_positions(&board, Tile::White),
+        target_w
+    );
+    assert_eq!(
+        ChumBucket::get_rock_positions(&board, Tile::Black),
+        target_b
+    );
 }
 
 #[test]
@@ -47,8 +53,14 @@ fn test_get_rock_positions_2() {
     target_b.push((3, 2));
     target_b.push((3, 3));
 
-    assert_eq!(ChumBucket::get_rock_positions(&board, Tile::White), target_w);
-    assert_eq!(ChumBucket::get_rock_positions(&board, Tile::Black), target_b);
+    assert_eq!(
+        ChumBucket::get_rock_positions(&board, Tile::White),
+        target_w
+    );
+    assert_eq!(
+        ChumBucket::get_rock_positions(&board, Tile::Black),
+        target_b
+    );
 }
 
 #[test]
@@ -61,13 +73,24 @@ fn test_ai_1() {
     ];
 
     let mut g = Game::new_game();
-    g.get_board(Tile::White, Tile::White).unwrap().set_state(&state_ww);
+    g.get_board(Tile::White, Tile::White)
+        .unwrap()
+        .set_state(&state_ww);
 
     let mut ai = ChumBucket::new();
     let best_moves = ai.get_move(&mut g, Tile::Black);
     println!("\n{:#?}\n", best_moves);
 
-    let target_move = MovementAction::new(Tile::White, Tile::White, 3, 2, 2, 3, true, String::from("ChumBucketAI"));
+    let target_move = MovementAction::new(
+        Tile::White,
+        Tile::White,
+        3,
+        2,
+        2,
+        3,
+        true,
+        String::from("ChumBucketAI"),
+    );
 
     assert_eq!(best_moves.1, target_move);
 }
