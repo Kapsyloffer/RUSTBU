@@ -1,11 +1,11 @@
 use axum::{routing::get, Router};
-use rustbu::{api::handle_socket::*, rules::game_hodler::GameHodler};
+use rustbu::{api::handle_socket::*, rules::game_holder::GameHolder};
 
 #[tokio::main]
 async fn main() {
     let app = Router::new()
         .route("/ws", get(handler))
-        .with_state(GameHodler::new());
+        .with_state(GameHolder::new());
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:4444")
         .await

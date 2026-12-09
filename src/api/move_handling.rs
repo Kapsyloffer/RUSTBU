@@ -1,7 +1,7 @@
 use axum::extract::ws::{Message, WebSocket};
 use serde::{Deserialize, Serialize};
 use crate::rules::game_instance::Game;
-use crate::{ai::chum_bucket::ChumBucket, api::game_packets::*, rules::{game_board::Board, game_hodler::GameHodler, game_tile::Tile}};
+use crate::{ai::chum_bucket::ChumBucket, api::game_packets::*, rules::{game_board::Board, game_holder::GameHolder, game_tile::Tile}};
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 pub struct MovementAction {
@@ -30,8 +30,8 @@ impl MovementAction {
     }
 }
 
-pub async fn do_move(game_hodler: &GameHodler, url: &String, move_p: &MovementAction, move_a: &MovementAction) {
-    let mut games = game_hodler.games.lock().unwrap();
+pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAction, move_a: &MovementAction) {
+    let mut games = game_holder.games.lock().unwrap();
     let Some(game) = games.get_mut(url) else {
         return;
     };
@@ -99,20 +99,20 @@ pub async fn do_move(game_hodler: &GameHodler, url: &String, move_p: &MovementAc
             .unwrap()
             .set_state(b4_a.get_state());
     } else {
-        //Insert previous move in the game hodler.
-        game_hodler.moves.lock().unwrap().insert(String::from(url), (move_p.clone(), move_a.clone()));      
+        //Insert previous move in the game holder.
+        game_holder.moves.lock().unwrap().insert(String::from(url), (move_p.clone(), move_a.clone()));      
         game.next_turn();
 
         //AI CODE
         //TODO: Get rid of.
         if game.get_players().0 == "ChumBucketAI" && game.get_turn() == Tile::Black {
             let (ai_p, ai_a) = ai_move(game, Tile::White);
-            game_hodler.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
+            game_holder.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
             game.next_turn();
         }
         if game.get_players().1 == "ChumBucketAI" && game.get_turn() == Tile::White {
             let (ai_p, ai_a) = ai_move(game, Tile::White);
-            game_hodler.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
+            game_holder.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
             game.next_turn();
         }
         
@@ -158,11 +158,11 @@ fn ai_move(game: &mut Game, ai_color: Tile) -> (MovementAction, MovementAction) 
     return (move_p, move_a);
 }
 
-pub async fn fetch_moves(socket: &mut WebSocket, game_hodler: &GameHodler, url: &String, h: &Tile, c: &Tile, x: &i8, y: &i8, aggr: &bool, player: &String) {
-    let mut binding = game_hodler.games.lock().unwrap().to_owned();
+pub async fn fetch_moves(socket: &mut WebSocket, game_holder: &GameHolder, url: &String, h: &Tile, c: &Tile, x: &i8, y: &i8, aggr: &bool, player: &String) {
+    let mut binding = game_holder.games.lock().unwrap().to_owned();
     let b = binding.get_mut(url).unwrap().get_board(*h, *c).unwrap();
     //This is so stupid.
-    let binding2 =  game_hodler.games.lock().unwrap().to_owned();
+    let binding2 =  game_holder.games.lock().unwrap().to_owned();
     let game = binding2.get(url).unwrap();
 
     let mut move_list = format!("{:?}", Tile::get_possible_moves(b, *aggr, (*x, *y)));
