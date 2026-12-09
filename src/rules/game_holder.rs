@@ -3,8 +3,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::api::move_handling::MovementAction;
 use super::game_instance::Game;
+use crate::api::move_handling::MovementAction;
 
 #[derive(Debug, Clone)]
 pub struct GameHolder {

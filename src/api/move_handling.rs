@@ -1,7 +1,11 @@
+use crate::rules::game_instance::Game;
+use crate::{
+    ai::chum_bucket::ChumBucket,
+    api::game_packets::*,
+    rules::{game_board::Board, game_holder::GameHolder, game_tile::Tile},
+};
 use axum::extract::ws::{Message, WebSocket};
 use serde::{Deserialize, Serialize};
-use crate::rules::game_instance::Game;
-use crate::{ai::chum_bucket::ChumBucket, api::game_packets::*, rules::{game_board::Board, game_holder::GameHolder, game_tile::Tile}};
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 pub struct MovementAction {
@@ -16,8 +20,17 @@ pub struct MovementAction {
 }
 
 impl MovementAction {
-    pub fn new(b: Tile, h: Tile, x1: i8, y1: i8, x2: i8, y2: i8, a: bool, p: String) -> MovementAction{
-        return MovementAction{
+    pub fn new(
+        b: Tile,
+        h: Tile,
+        x1: i8,
+        y1: i8,
+        x2: i8,
+        y2: i8,
+        a: bool,
+        p: String,
+    ) -> MovementAction {
+        return MovementAction {
             board_colour: b,
             home_colour: h,
             x1: x1,
@@ -30,7 +43,12 @@ impl MovementAction {
     }
 }
 
-pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAction, move_a: &MovementAction) {
+pub async fn do_move(
+    game_holder: &GameHolder,
+    url: &String,
+    move_p: &MovementAction,
+    move_a: &MovementAction,
+) {
     let mut games = game_holder.games.lock().unwrap();
     let Some(game) = games.get_mut(url) else {
         return;
@@ -38,7 +56,7 @@ pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAc
     let turn = game.get_turn();
 
     //You may not move if the game is ended.
-    if game.has_winner(){
+    if game.has_winner() {
         return;
     }
 
@@ -49,13 +67,13 @@ pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAc
 
     //In case the passive and aggressive move differ in size and direction.
     if move_p.x1 - move_p.x2 != move_a.x1 - move_a.x2
-    || move_p.y1 - move_p.y2 != move_a.y1 - move_a.y2
+        || move_p.y1 - move_p.y2 != move_a.y1 - move_a.y2
     {
         return;
     }
 
     //In case the passive move is not made on your homeboard.
-    if move_p.home_colour != turn{
+    if move_p.home_colour != turn {
         return;
     }
 
@@ -64,10 +82,10 @@ pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAc
         .get_board(move_p.home_colour, move_p.board_colour)
         .unwrap();
     //In case it breaks
-    let b4_p = board_p.clone(); 
+    let b4_p = board_p.clone();
 
     //You may not move if it's not your turn.
-    if b4_p.get_state()[move_p.x1 as usize][move_p.y1 as usize] != turn{
+    if b4_p.get_state()[move_p.x1 as usize][move_p.y1 as usize] != turn {
         return;
     }
 
@@ -78,14 +96,15 @@ pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAc
         .get_board(move_a.home_colour, move_a.board_colour)
         .unwrap();
     //In case it breaks
-    let b4_a = board_a.clone(); 
+    let b4_a = board_a.clone();
 
     //You may not move if it's not your turn.
-    if b4_a.get_state()[move_a.x1 as usize][move_a.y1 as usize] != turn{
+    if b4_a.get_state()[move_a.x1 as usize][move_a.y1 as usize] != turn {
         return;
     }
 
-    let moved_a: bool = Tile::aggressive_move(board_a, (move_a.x1, move_a.y1), (move_a.x2, move_a.y2));
+    let moved_a: bool =
+        Tile::aggressive_move(board_a, (move_a.x1, move_a.y1), (move_a.x2, move_a.y2));
 
     //If either move fail we reset the board states.
     if !moved_p || !moved_a {
@@ -100,22 +119,34 @@ pub async fn do_move(game_holder: &GameHolder, url: &String, move_p: &MovementAc
             .set_state(b4_a.get_state());
     } else {
         //Insert previous move in the game holder.
-        game_holder.moves.lock().unwrap().insert(String::from(url), (move_p.clone(), move_a.clone()));      
+        game_holder
+            .moves
+            .lock()
+            .unwrap()
+            .insert(String::from(url), (move_p.clone(), move_a.clone()));
         game.next_turn();
 
         //AI CODE
         //TODO: Get rid of.
         if game.get_players().0 == "ChumBucketAI" && game.get_turn() == Tile::Black {
             let (ai_p, ai_a) = ai_move(game, Tile::White);
-            game_holder.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
+            game_holder
+                .moves
+                .lock()
+                .unwrap()
+                .insert(String::from(url), (ai_p.clone(), ai_a.clone()));
             game.next_turn();
         }
         if game.get_players().1 == "ChumBucketAI" && game.get_turn() == Tile::White {
             let (ai_p, ai_a) = ai_move(game, Tile::White);
-            game_holder.moves.lock().unwrap().insert(String::from(url), (ai_p.clone(), ai_a.clone())); 
+            game_holder
+                .moves
+                .lock()
+                .unwrap()
+                .insert(String::from(url), (ai_p.clone(), ai_a.clone()));
             game.next_turn();
         }
-        
+
         for board in game.get_boards() {
             let winner = Board::check_winner(&board);
             if winner != Tile::Empty {
@@ -134,20 +165,24 @@ fn ai_move(game: &mut Game, ai_color: Tile) -> (MovementAction, MovementAction) 
     let (move_p, move_a) = chummy.get_move(game, ai_color);
 
     //DO MOVE
-    let board_p: &mut Board = game.get_board(move_p.home_colour, move_p.board_colour).unwrap();
+    let board_p: &mut Board = game
+        .get_board(move_p.home_colour, move_p.board_colour)
+        .unwrap();
     let moved_p = Tile::passive_move(board_p, (move_p.x1, move_p.y1), (move_p.x2, move_p.y2));
 
     if !moved_p {
         println!("MOVEd_P FAILED!");
     }
 
-    let board_a: &mut Board = game.get_board(move_a.home_colour, move_a.board_colour).unwrap();
+    let board_a: &mut Board = game
+        .get_board(move_a.home_colour, move_a.board_colour)
+        .unwrap();
     let moved_a = Tile::aggressive_move(board_a, (move_a.x1, move_a.y1), (move_a.x2, move_a.y2));
     if !moved_a {
         println!("MOVEd_A FAILED!");
     }
 
-    if moved_p && moved_a  {
+    if moved_p && moved_a {
         println!("AI MOVE: OK!");
         println!("{}", game.display());
     } else {
@@ -158,11 +193,21 @@ fn ai_move(game: &mut Game, ai_color: Tile) -> (MovementAction, MovementAction) 
     return (move_p, move_a);
 }
 
-pub async fn fetch_moves(socket: &mut WebSocket, game_holder: &GameHolder, url: &String, h: &Tile, c: &Tile, x: &i8, y: &i8, aggr: &bool, player: &String) {
+pub async fn fetch_moves(
+    socket: &mut WebSocket,
+    game_holder: &GameHolder,
+    url: &String,
+    h: &Tile,
+    c: &Tile,
+    x: &i8,
+    y: &i8,
+    aggr: &bool,
+    player: &String,
+) {
     let mut binding = game_holder.games.lock().unwrap().to_owned();
     let b = binding.get_mut(url).unwrap().get_board(*h, *c).unwrap();
     //This is so stupid.
-    let binding2 =  game_holder.games.lock().unwrap().to_owned();
+    let binding2 = game_holder.games.lock().unwrap().to_owned();
     let game = binding2.get(url).unwrap();
 
     let mut move_list = format!("{:?}", Tile::get_possible_moves(b, *aggr, (*x, *y)));
@@ -197,7 +242,8 @@ pub async fn fetch_moves(socket: &mut WebSocket, game_holder: &GameHolder, url: 
     if socket
         .send(Message::Text(serde_json::to_string(&packet).unwrap()))
         .await
-        .is_err() {
+        .is_err()
+    {
         return;
     }
 }

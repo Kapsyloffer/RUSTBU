@@ -17,13 +17,22 @@ impl Tile {
         let mut movelist: Vec<(i8, i8)> = Vec::new();
 
         //If our tile is empty we have nada moves.
-        if boardstate[cur_pos.0 as usize][cur_pos.1 as usize] == Tile::Empty{
+        if boardstate[cur_pos.0 as usize][cur_pos.1 as usize] == Tile::Empty {
             return movelist;
         }
-        
+
         //[y, x]?, x → y ↓
         //Ok wtf did I do here?
-        let directions = [(0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (-1, 1), (1, 1), (1, -1)];
+        let directions = [
+            (0, -1),
+            (0, 1),
+            (-1, 0),
+            (1, 0),
+            (-1, -1),
+            (-1, 1),
+            (1, 1),
+            (1, -1),
+        ];
 
         for (dy, dx) in directions.iter() {
             for i in 1..=2 as i8 {
@@ -39,7 +48,6 @@ impl Tile {
     }
 
     pub fn is_valid(board: &Board, cur_pos: (i8, i8), new_pos: (i8, i8), aggr: bool) -> bool {
-
         //Boardstate
         let state = board.get_state();
 
@@ -67,22 +75,22 @@ impl Tile {
         let step_x = (cur_pos.1 + dir_x * 1) as usize;
 
         //Check if outta range
-        if end_x > 3 || end_y > 3 
-        || step_y > 3 || step_x > 3 {
+        if end_x > 3 || end_y > 3 || step_y > 3 || step_x > 3 {
             return false;
         }
 
         //Passive move; invalid if anything is in its way.
         if !aggr {
-            return state[end_y][end_x] == Tile::Empty 
-            && state[step_y][step_x] == Tile::Empty;
+            return state[end_y][end_x] == Tile::Empty && state[step_y][step_x] == Tile::Empty;
         }
 
         //TODO: Rewrite this better.
         //Aggressive move.
         if aggr {
             //We may not push our own rocks.
-            if state[end_y][end_x] == state[start_y][start_x] || state[step_y][step_x] == state[start_y][start_x] {
+            if state[end_y][end_x] == state[start_y][start_x]
+                || state[step_y][step_x] == state[start_y][start_x]
+            {
                 return false;
             }
 
@@ -91,8 +99,8 @@ impl Tile {
             let rock_x = (cur_pos.1 + (size + 1) * dir_x) as usize;
 
             //In case the rock is pushed off the board.
-            let on_board = !((rock_y) > 3 || (rock_x) > 3); 
-            
+            let on_board = !((rock_y) > 3 || (rock_x) > 3);
+
             if on_board {
                 //If a future rock position is not empty then the move is not valid.
                 if size == 2 && state[rock_y][rock_x] != Tile::Empty {
@@ -103,8 +111,11 @@ impl Tile {
             }
 
             //Edge case, rogue rock squish.
-            if size == 2 && state[end_y][end_x] != Tile::Empty 
-            && state[step_y][step_x] != Tile::Empty && !on_board {
+            if size == 2
+                && state[end_y][end_x] != Tile::Empty
+                && state[step_y][step_x] != Tile::Empty
+                && !on_board
+            {
                 return false;
             }
 
@@ -123,7 +134,6 @@ impl Tile {
     }
 
     pub fn passive_move(b: &mut Board, cur_pos: (i8, i8), new_pos: (i8, i8)) -> bool {
-
         //Start pos
         let start_y = cur_pos.0 as usize;
         let start_x = cur_pos.1 as usize;
@@ -131,7 +141,6 @@ impl Tile {
         //End pos
         let end_y = new_pos.0 as usize;
         let end_x = new_pos.1 as usize;
-        
 
         //If the move is invalid, return false.
         if !Tile::is_valid(b, cur_pos, new_pos, false) {
@@ -139,7 +148,7 @@ impl Tile {
         }
 
         let mut boardstate = *b.get_state();
-        
+
         let rock_me = boardstate[start_y][start_x];
 
         //Clear the old space
@@ -154,10 +163,9 @@ impl Tile {
     }
 
     pub fn aggressive_move(b: &mut Board, cur_pos: (i8, i8), new_pos: (i8, i8)) -> bool {
-
         let cur_tile = b.to_owned().get_state()[cur_pos.0 as usize][cur_pos.1 as usize];
         if cur_tile == Tile::Empty {
-            eprintln!("\nwtf are you doing? That's not a rock!\n"); 
+            eprintln!("\nwtf are you doing? That's not a rock!\n");
         }
 
         //Movement detlas.
@@ -197,7 +205,7 @@ impl Tile {
         if (step_y, step_x) == (end_y, end_x) {
             stepping = false;
         }
-        if rock_x > 3 || rock_y > 3{
+        if rock_x > 3 || rock_y > 3 {
             on_board = false;
         }
 
@@ -213,16 +221,19 @@ impl Tile {
                 boardstate[step_y][step_x] = Tile::Empty;
             }
             //Edge case; diagonal 2 step pushes that are still on the board.
-            else if boardstate[end_y][end_x] != Tile::Empty && boardstate[step_y][step_x] == Tile::Empty && stepping {
+            else if boardstate[end_y][end_x] != Tile::Empty
+                && boardstate[step_y][step_x] == Tile::Empty
+                && stepping
+            {
                 boardstate[rock_y][rock_x] = boardstate[end_y][end_x];
-            }   
+            }
         }
 
         //If the rock gets pushed off the edge.
         if !on_board && stepping {
             boardstate[step_y][step_x] = Tile::Empty;
         }
-        
+
         //Move the rock.
         boardstate[end_y][end_x] = boardstate[start_y][start_x];
         //Clear the previous Tile.

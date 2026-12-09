@@ -1,12 +1,12 @@
-use serde::{Deserialize, Serialize};
-use crate::rules::game_tile::Tile;
 use super::move_handling::MovementAction;
+use crate::rules::game_tile::Tile;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(tag = "type")]
-pub (crate) enum GamePacket {
+pub(crate) enum GamePacket {
     //Call to make a move.
-    Action { 
+    Action {
         url: String,
         move_p: MovementAction,
         move_a: MovementAction,
@@ -22,11 +22,11 @@ pub (crate) enum GamePacket {
         color: Tile,
     },
     //Call to fetch game state
-    FetchGame { 
+    FetchGame {
         url: String,
     },
     //Call to fetch moves from a rock on a given board
-    FetchMoves { 
+    FetchMoves {
         url: String,
         h: Tile,
         c: Tile,
@@ -36,29 +36,29 @@ pub (crate) enum GamePacket {
         player: String,
     },
     //Response containing possible move positions for rock on the requested board.
-    FetchedMoves { 
+    FetchedMoves {
         moves: String,
     },
     //Response containing the requested gamestate.
-    FetchedGame { 
+    FetchedGame {
         state: String,
     },
     //Response containing game url
-    GameCreated { 
+    GameCreated {
         url: String,
     },
     //Request to join a game
-    JoinGame { 
-        url: String, 
+    JoinGame {
+        url: String,
         player_id: String,
     },
     //Request previous moves made.
-    FetchPreviousMoves{
-        url: String
+    FetchPreviousMoves {
+        url: String,
     },
     //Response containing previous moves made.
-    PreviousMoves{
+    PreviousMoves {
         move_p: MovementAction,
         move_a: MovementAction,
-    }
+    },
 }

@@ -1,8 +1,5 @@
 use super::game_instance::Game;
-use crate::rules::{
-    game_board::Board,
-    game_tile::Tile,
-};
+use crate::rules::{game_board::Board, game_tile::Tile};
 
 #[cfg(test)]
 #[test]
@@ -313,7 +310,6 @@ fn movement_aggressive_1_step_push() {
     let mut b2 = Board::new_board(Tile::Black, Tile::Black);
     b2.set_state(&boardstate);
 
-
     assert!(Tile::get_possible_moves(&b, true, (0, 2)).contains(&(0, 1)));
 
     assert!(Tile::aggressive_move(&mut b, (0, 2), (0, 3)));
@@ -538,7 +534,7 @@ fn movement_aggressive_3_0_slightpush() {
     let boardstate_next: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
-        [Tile::Empty, Tile::White,  Tile::Empty, Tile::Empty],
+        [Tile::Empty, Tile::White, Tile::Empty, Tile::Empty],
         [Tile::Black, Tile::Empty, Tile::Empty, Tile::Empty],
     ];
     b.set_state(&boardstate);
@@ -645,8 +641,8 @@ fn movement_one_in_each_dir_1_step_passive() {
         (1, -1),
     ];
 
-    for d in directions { 
-        assert!(Tile::is_valid(&b, (2, 2), (2 + d.0, 2 + d.1), false ));
+    for d in directions {
+        assert!(Tile::is_valid(&b, (2, 2), (2 + d.0, 2 + d.1), false));
     }
 }
 
@@ -675,7 +671,7 @@ fn movement_one_in_each_dir_1_step_aggressive() {
     ];
 
     for d in directions {
-        assert!(Tile::is_valid( &b, (2, 2), (2 + d.0, 2 + d.1), true));
+        assert!(Tile::is_valid(&b, (2, 2), (2 + d.0, 2 + d.1), true));
     }
 }
 
@@ -733,7 +729,7 @@ fn movement_one_in_each_dir_2_step_passive() {
     }
 
     for d in dir_bl {
-        assert!(Tile::is_valid(&b_bl, (3, 0), (2 + d.0, 2 + d.1), false ));
+        assert!(Tile::is_valid(&b_bl, (3, 0), (2 + d.0, 2 + d.1), false));
     }
 
     for d in dir_br {
@@ -791,15 +787,15 @@ fn movement_one_in_each_dir_2_step_aggr() {
     }
 
     for d in dir_tr {
-        assert!(Tile::is_valid(&b_tr, (0, 3), (2 + d.0, 2 + d.1), true ));
+        assert!(Tile::is_valid(&b_tr, (0, 3), (2 + d.0, 2 + d.1), true));
     }
 
     for d in dir_bl {
-        assert!(Tile::is_valid(&b_bl, (3,0), (2 + d.0, 2 + d.1), true ));
+        assert!(Tile::is_valid(&b_bl, (3, 0), (2 + d.0, 2 + d.1), true));
     }
 
     for d in dir_br {
-        assert!(Tile::is_valid(&b_br, (3, 3), (2 + d.0, 2 + d.1), true ));
+        assert!(Tile::is_valid(&b_br, (3, 3), (2 + d.0, 2 + d.1), true));
     }
 }
 
@@ -821,7 +817,6 @@ fn leapfrog_1() {
 
     let mut board = Board::new_board(Tile::Black, Tile::White);
     board.set_state(&state);
-
 
     assert!(Tile::aggressive_move(&mut board, (2, 0), (2, 2)));
 
@@ -847,12 +842,10 @@ fn leapfrog_2() {
     let mut board = Board::new_board(Tile::Black, Tile::White);
     board.set_state(&state);
 
-
     assert!(Tile::aggressive_move(&mut board, (0, 0), (2, 2)));
 
     assert_eq!(board.get_state(), &target_state);
 }
-
 
 #[test]
 fn leapfrog_3() {
@@ -870,7 +863,6 @@ fn leapfrog_3() {
     println!("{:?}", move_list);
     assert!(!move_list.contains(&(2, 1)));
 }
-
 
 #[test]
 fn add_player_test() {
@@ -890,7 +882,7 @@ fn add_player_test() {
 }
 
 #[test]
-fn add_player_test_black(){
+fn add_player_test_black() {
     let mut g = Game::new_game();
 
     assert!(g.add_player(String::from("Testplayer_b"), Some(Tile::Black)));
@@ -899,7 +891,7 @@ fn add_player_test_black(){
 }
 
 #[test]
-fn add_player_test_white(){
+fn add_player_test_white() {
     let mut g = Game::new_game();
 
     assert!(g.add_player(String::from("Testplayer_w"), Some(Tile::White)));
@@ -908,7 +900,7 @@ fn add_player_test_white(){
 }
 
 #[test]
-fn add_player_test_join_black(){
+fn add_player_test_join_black() {
     let mut g = Game::new_game();
 
     assert!(g.add_player(String::from("w"), Some(Tile::White)));
@@ -919,7 +911,7 @@ fn add_player_test_join_black(){
 }
 
 #[test]
-fn add_player_test_join_white(){
+fn add_player_test_join_white() {
     let mut g = Game::new_game();
 
     assert!(g.add_player(String::from("b"), Some(Tile::Black)));
@@ -930,7 +922,7 @@ fn add_player_test_join_white(){
 }
 
 #[test]
-fn add_player_disallow_joins(){
+fn add_player_disallow_joins() {
     let mut g = Game::new_game();
     assert!(g.add_player(String::from("b"), Some(Tile::Black)));
     assert!(!g.add_player(String::from("w"), Some(Tile::Black)));
@@ -938,7 +930,7 @@ fn add_player_disallow_joins(){
 }
 
 #[test]
-fn diagonal_push_1(){
+fn diagonal_push_1() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::White, Tile::Empty],
@@ -965,13 +957,12 @@ fn diagonal_push_1(){
     let mut board = Board::new_board(Tile::Black, Tile::White);
     board.set_state(&state);
 
-    assert!(Tile::aggressive_move(&mut board, (3, 0), (1, 2))); 
+    assert!(Tile::aggressive_move(&mut board, (3, 0), (1, 2)));
     assert_eq!(board.get_state(), &target_state);
 }
 
-
 #[test]
-fn diagonal_push_2(){
+fn diagonal_push_2() {
     let state: [[Tile; 4]; 4] = [
         [Tile::White, Tile::Empty, Tile::White, Tile::White],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Black],
@@ -998,12 +989,12 @@ fn diagonal_push_2(){
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
 
-    assert!(Tile::aggressive_move(&mut board, (0, 3), (2, 1))); 
+    assert!(Tile::aggressive_move(&mut board, (0, 3), (2, 1)));
     assert_eq!(board.get_state(), &target_state);
 }
 
 #[test]
-fn diagonal_push_3(){
+fn diagonal_push_3() {
     let state: [[Tile; 4]; 4] = [
         [Tile::White, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1030,12 +1021,12 @@ fn diagonal_push_3(){
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
 
-    assert!(Tile::aggressive_move(&mut board, (0, 0), (2, 2))); 
+    assert!(Tile::aggressive_move(&mut board, (0, 0), (2, 2)));
     assert_eq!(board.get_state(), &target_state);
 }
 
 #[test]
-fn diagonal_push_4(){
+fn diagonal_push_4() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1062,12 +1053,12 @@ fn diagonal_push_4(){
 
      */
 
-    assert!(Tile::aggressive_move(&mut board, (3, 3), (1, 1))); 
+    assert!(Tile::aggressive_move(&mut board, (3, 3), (1, 1)));
     assert_eq!(board.get_state(), &target_state);
 }
 
 #[test]
-fn diagonal_push_5(){
+fn diagonal_push_5() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Black, Tile::Empty, Tile::Empty],
@@ -1085,12 +1076,12 @@ fn diagonal_push_5(){
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
 
-    assert!(Tile::aggressive_move(&mut board, (3, 3), (1, 1))); 
+    assert!(Tile::aggressive_move(&mut board, (3, 3), (1, 1)));
     assert_eq!(board.get_state(), &target_state);
 }
 
 #[test]
-fn diagonal_push_1_step(){
+fn diagonal_push_1_step() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1108,13 +1099,12 @@ fn diagonal_push_1_step(){
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
 
-    assert!(Tile::aggressive_move(&mut board, (3, 3), (2, 2))); 
+    assert!(Tile::aggressive_move(&mut board, (3, 3), (2, 2)));
     assert_eq!(board.get_state(), &target_state);
 }
 
 #[test]
-fn is_valid_bug_test()
-{
+fn is_valid_bug_test() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1124,13 +1114,13 @@ fn is_valid_bug_test()
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(!Tile::is_valid(&board, (2, 1), (2, 3), false));
 }
 
 #[test]
-fn squish_test_1(){
+fn squish_test_1() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Black, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Black, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1140,14 +1130,14 @@ fn squish_test_1(){
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(!Tile::is_valid(&board, (3, 0), (1, 0), true));
     assert!(!Tile::aggressive_move(&mut board, (3, 0), (1, 0)));
 }
 
 #[test]
-fn squish_test_2(){
+fn squish_test_2() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Black, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Black, Tile::Empty, Tile::Empty],
@@ -1157,14 +1147,14 @@ fn squish_test_2(){
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(!Tile::is_valid(&board, (3, 3), (1, 1), true));
     assert!(!Tile::aggressive_move(&mut board, (3, 3), (1, 1)));
 }
 
 #[test]
-fn squish_test_3(){
+fn squish_test_3() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Black, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Black, Tile::Empty, Tile::Empty],
@@ -1174,15 +1164,14 @@ fn squish_test_3(){
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(!Tile::is_valid(&board, (2, 2), (0, 0), true));
     assert!(!Tile::aggressive_move(&mut board, (2, 2), (0, 0)));
 }
 
-
 #[test]
-fn squish_test_4(){
+fn squish_test_4() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Black],
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
@@ -1199,16 +1188,15 @@ fn squish_test_4(){
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(Tile::is_valid(&board, (3, 0), (1, 2), true));
     assert!(Tile::aggressive_move(&mut board, (3, 0), (1, 2)));
     assert_eq!(*board.get_state(), target_state);
 }
 
-
 #[test]
-fn squish_test_5(){
+fn squish_test_5() {
     let state: [[Tile; 4]; 4] = [
         [Tile::Empty, Tile::Empty, Tile::Empty, Tile::Empty],
         [Tile::Empty, Tile::Empty, Tile::Black, Tile::Empty],
@@ -1225,7 +1213,7 @@ fn squish_test_5(){
 
     let mut board = Board::new_board(Tile::Black, Tile::Black);
     board.set_state(&state);
-    
+
     //Not supposed to do that.
     assert!(Tile::is_valid(&board, (2, 1), (0, 3), true));
     assert!(Tile::aggressive_move(&mut board, (2, 1), (0, 3)));
