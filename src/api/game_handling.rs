@@ -1,110 +1,164 @@
-use crate::api::game_packets::*;
-use crate::rules::game_holder::GameHolder;
-use crate::rules::game_instance::Game;
-use crate::rules::game_tile::Tile;
-use axum::extract::ws::Message;
-use axum::extract::ws::WebSocket;
+use super::{
+    game_holder::{GameHolder, Room, AI_PLAYER, NO_PLAYER},
+    game_packets::{LobbyInfo, ServerMsg},
+    handle_socket::Conn,
+    move_handling::schedule_ai_if_its_turn,
+};
+use crate::rules::{game_instance::Game, game_tile::Tile};
 
-pub async fn fetch_game(socket: &mut WebSocket, url: &String, game_holder: &GameHolder) {
-    let mut games = game_holder.games.lock().unwrap().to_owned();
-    let Some(game) = games.get_mut(url) else {
-        return;
-    };
-    let state: String = format!("{:?}", game);
-    let packet = GamePacket::FetchedGame { state };
+const MAX_NAME_LEN: usize = 32;
+const MAX_CHAT_LEN: usize = 500;
 
-    if socket
-        .send(Message::Text(serde_json::to_string(&packet).unwrap()))
-        .await
-        .is_err()
-    {
-        return;
+// Names the server uses internally can't be taken by players.
+fn check_player_id(player_id: &str) -> Result<(), String> {
+    if player_id.trim().is_empty() {
+        return Err("player_id is empty".into());
     }
+    if player_id.chars().count() > MAX_NAME_LEN {
+        return Err(format!(
+            "player_id is longer than {MAX_NAME_LEN} characters"
+        ));
+    }
+    if player_id == NO_PLAYER || player_id == AI_PLAYER {
+        return Err(format!("player_id '{player_id}' is reserved"));
+    }
+    return Ok(());
 }
 
-pub async fn create_game(
-    socket: &mut WebSocket,
+pub(crate) fn create_game(
+    conn: &mut Conn,
+    game_holder: &GameHolder,
     player_id: String,
-    color: &Tile,
+    color: Tile,
     ai: bool,
-    game_holder: &GameHolder,
+    public: bool,
 ) {
-    //Just to prevent collissions (Rare af but yaknow, just in case.)
-    let map_size = game_holder.games.lock().unwrap().len();
-    let url = format!("{}{}", Game::generate_url(), map_size);
-    println!("\n{} created game: {}\n", player_id, url);
-    game_holder
-        .games
-        .lock()
-        .unwrap()
-        .insert(url.to_owned(), Game::new_game());
-
-    game_holder
-        .games
-        .lock()
-        .unwrap()
-        .get_mut(&url)
-        .unwrap()
-        .add_player(player_id, Some(*color));
-
-    //Add chumbucket if we play with AI
-    if ai {
-        game_holder
-            .games
-            .lock()
-            .unwrap()
-            .get_mut(&url)
-            .unwrap()
-            .add_player(String::from("ChumBucketAI"), None);
+    if let Err(reason) = check_player_id(&player_id) {
+        return conn.error(reason);
+    }
+    if color == Tile::Empty {
+        return conn.error("color must be Black or White");
     }
 
-    let packet = GamePacket::GameCreated { url };
-    if socket
-        .send(Message::Text(serde_json::to_string(&packet).unwrap()))
-        .await
-        .is_err()
-    {
+    let mut rooms = game_holder.rooms.lock().unwrap();
+
+    // Random urls basically never collide, but check anyway.
+    let url = loop {
+        let url = Game::generate_url();
+        if !rooms.contains_key(&url) {
+            break url;
+        }
+    };
+
+    let mut room = Room::new(public);
+    room.game.add_player(player_id.clone(), Some(color));
+    if ai {
+        room.game.add_player(String::from(AI_PLAYER), None);
+    }
+
+    // Subscribe before anything is published, so nothing is missed.
+    let rx = room.tx.subscribe();
+    conn.send(ServerMsg::GameCreated { url: url.clone() });
+    conn.send(ServerMsg::Joined {
+        url: url.clone(),
+        color,
+    });
+    conn.send(room.snapshot());
+
+    if let Some(lobby) = room.lobby_info(&url) {
+        let _ = game_holder.lobby_tx.send(ServerMsg::LobbyOpened { lobby });
+    }
+
+    rooms.insert(url.clone(), room);
+    drop(rooms);
+
+    println!("{} created game: {}", player_id, url);
+    conn.me = Some(player_id);
+    conn.watch_room(url.clone(), rx);
+
+    // If the player picked White, the AI is Black and moves first.
+    schedule_ai_if_its_turn(game_holder, &url);
+}
+
+pub(crate) fn join_game(conn: &mut Conn, game_holder: &GameHolder, url: String, player_id: String) {
+    if let Err(reason) = check_player_id(&player_id) {
+        return conn.error(reason);
+    }
+
+    let mut rooms = game_holder.rooms.lock().unwrap();
+    let Some(room) = rooms.get_mut(&url) else {
+        return conn.error(format!("no game '{url}'"));
+    };
+
+    let was_listed = room.lobby_info(&url).is_some();
+
+    // Already seated (e.g. after a refresh): just reconnect to the seat.
+    // Otherwise take a free seat, or watch as a spectator.
+    let mut color = room.game.is_player(&player_id);
+    let took_seat = color == Tile::Empty && room.game.add_player(player_id.clone(), None);
+    if took_seat {
+        color = room.game.is_player(&player_id);
+
+        // Tell the people already in the room that someone sat down.
+        room.publish();
+        if was_listed && room.lobby_info(&url).is_none() {
+            let _ = game_holder
+                .lobby_tx
+                .send(ServerMsg::LobbyClosed { url: url.clone() });
+        }
+        println!("{} joined {} as {:?}", player_id, url, color);
+    }
+
+    // Subscribe after that broadcast (so we don't get it twice) but before the
+    // lock is released (so we can't miss the next one).
+    let rx = room.tx.subscribe();
+    conn.send(ServerMsg::Joined {
+        url: url.clone(),
+        color,
+    });
+    conn.send(room.snapshot());
+    drop(rooms);
+
+    conn.me = Some(player_id);
+    conn.watch_room(url, rx);
+}
+
+pub(crate) fn list_lobbies(conn: &mut Conn, game_holder: &GameHolder) {
+    let rooms = game_holder.rooms.lock().unwrap();
+    let lobbies: Vec<LobbyInfo> = rooms
+        .iter()
+        .filter_map(|(url, room)| room.lobby_info(url))
+        .collect();
+
+    // Lobby events are only sent while the rooms lock is held, so subscribing
+    // here means no update falls between the list and the subscription.
+    let rx = game_holder.lobby_tx.subscribe();
+    drop(rooms);
+
+    conn.send(ServerMsg::Lobbies { lobbies });
+    conn.watch_lobby(rx);
+}
+
+pub(crate) fn send_chat(conn: &mut Conn, game_holder: &GameHolder, text: String) {
+    let (Some(url), Some(me)) = (&conn.room, &conn.me) else {
+        return conn.error("join a game first");
+    };
+    let text = text.trim();
+    if text.is_empty() {
         return;
     }
-}
-
-pub async fn join_game(
-    _socket: &mut WebSocket,
-    url: &String,
-    player_id: &String,
-    game_holder: &GameHolder,
-) {
-    let mut binding = game_holder.games.lock().unwrap();
-
-    if binding
-        .get_mut(url)
-        .unwrap()
-        .add_player(player_id.to_owned(), None)
-    {
-        println!("{} added to: {}!", player_id.to_owned(), url);
-    } else {
-        println!("{} not added to: {}!", player_id.to_owned(), url);
+    if text.chars().count() > MAX_CHAT_LEN {
+        return conn.error(format!(
+            "chat messages are limited to {MAX_CHAT_LEN} characters"
+        ));
     }
-}
 
-pub async fn fetch_previous_moves(socket: &mut WebSocket, game_holder: &GameHolder, url: &String) {
-    let moves_tuple = game_holder.moves.lock().unwrap().get(url).cloned();
-    //Just in case there are no moves previously made (Start of the game.)
-    if let Some(moves_tuple) = moves_tuple {
-        let packet = GamePacket::PreviousMoves {
-            move_p: moves_tuple.0,
-            move_a: moves_tuple.1,
-        };
-        let serialized = serde_json::to_string(&packet);
-
-        if let Ok(serialized) = serialized {
-            let serialized_message = Message::Text(serialized.clone());
-
-            if socket.send(serialized_message).await.is_err() {
-                return;
-            }
-        } else {
-            eprintln!("Error serializing moves_tuple");
-        }
-    }
+    let rooms = game_holder.rooms.lock().unwrap();
+    let Some(room) = rooms.get(url) else {
+        return conn.error("that game no longer exists");
+    };
+    let _ = room.tx.send(ServerMsg::Chat {
+        from: me.clone(),
+        text: text.to_owned(),
+    });
 }

@@ -1,6 +1,6 @@
 use axum::{routing::get, Router};
 use clap::Parser;
-use rustbu::{api::handle_socket::*, rules::game_holder::GameHolder};
+use rustbu::api::{game_holder::GameHolder, handle_socket::*};
 
 /// Command line arguments
 #[derive(Parser)]
@@ -24,9 +24,11 @@ async fn main() {
     let args = Args::parse();
     if args.server {
         let port: u16 = args.port;
+        let game_holder = GameHolder::new();
+        game_holder.spawn_cleanup();
         let app = Router::new()
             .route("/ws", get(handler))
-            .with_state(GameHolder::new());
+            .with_state(game_holder);
         let address = format!("{}:{}", args.host, port);
         let listener = tokio::net::TcpListener::bind(address.clone())
             .await
