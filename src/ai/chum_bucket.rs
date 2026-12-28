@@ -1,7 +1,7 @@
 //Alterantive name: StupidFish
 
 use crate::{
-    api::move_handling::MovementAction,
+    networking::move_handling::MovementAction,
     rules::{game_board::Board, game_instance::Game, game_tile::Tile},
 };
 

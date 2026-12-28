@@ -1,4 +1,4 @@
-use rand::{distributions::Alphanumeric, Rng};
+use rand::{Rng, distributions::Uniform};
 use serde::Serialize;
 
 use super::{game_board::Board, game_tile::Tile};
@@ -192,8 +192,8 @@ impl Game {
     //Used for making a game lobby.
     pub fn generate_url() -> String {
         let s: String = rand::thread_rng()
-            .sample_iter(&Alphanumeric)
-            .take(9)
+            .sample_iter(Uniform::new_inclusive(b'A', b'Z'))
+            .take(4)
             .map(char::from)
             .collect();
         return s;

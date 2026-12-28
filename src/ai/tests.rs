@@ -1,5 +1,5 @@
 use super::chum_bucket::ChumBucket;
-use crate::api::move_handling::MovementAction;
+use crate::networking::move_handling::MovementAction;
 use crate::rules::game_instance::Game;
 use crate::rules::{game_board::Board, game_tile::Tile};
 
