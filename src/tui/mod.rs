@@ -1,4 +1,4 @@
-// pub mod game_board;
+pub mod scratch;
 
 #[cfg(test)]
 pub mod tests;
