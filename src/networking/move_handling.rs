@@ -1,6 +1,6 @@
 use crate::{
     ai::chum_bucket::ChumBucket,
-    api::{
+    networking::{
         game_holder::{GameHolder, AI_PLAYER},
         game_packets::{LastMove, RoomStatus},
     },

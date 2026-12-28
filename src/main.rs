@@ -1,6 +1,6 @@
 use axum::{routing::get, Router};
 use clap::Parser;
-use rustbu::api::{game_holder::GameHolder, handle_socket::*};
+use rustbu::networking::{game_holder::GameHolder, handle_socket::*};
 
 /// Command line arguments
 #[derive(Parser)]
