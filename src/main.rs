@@ -20,22 +20,28 @@ struct Args {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> color_eyre::Result<()> {
+    color_eyre::install()?;
     let args = Args::parse();
+
     if args.server {
-        let port: u16 = args.port;
-        let game_holder = GameHolder::new();
-        game_holder.spawn_cleanup();
-        let app = Router::new()
-            .route("/ws", get(handler))
-            .with_state(game_holder);
-        let address = format!("{}:{}", args.host, port);
-        let listener = tokio::net::TcpListener::bind(address.clone())
-            .await
-            .unwrap();
-        println!("Running server on {}", address);
-        axum::serve(listener, app).await.unwrap();
+        run_server(&args.host, args.port).await?;
     } else {
-        todo!()
+        tokio::task::spawn_blocking(rustbu::tui::scratch::Scratch::run).await??;
     }
+    Ok(())
+}
+
+async fn run_server(host: &str, port: u16) -> color_eyre::Result<()> {
+    let game_holder = GameHolder::new();
+    game_holder.spawn_cleanup();
+    let app = Router::new()
+        .route("/ws", get(handler))
+        .with_state(game_holder);
+
+    let address = format!("{host}:{port}");
+    let listener = tokio::net::TcpListener::bind(&address).await?;
+    println!("Running server on {address}");
+    axum::serve(listener, app).await?;
+    Ok(())
 }
