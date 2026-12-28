@@ -27,7 +27,7 @@ async fn main() -> color_eyre::Result<()> {
     if args.server {
         run_server(&args.host, args.port).await?;
     } else {
-        tokio::task::spawn_blocking(rustbu::tui::scratch::Scratch::run).await??;
+        tokio::task::spawn_blocking(rustbu::tui::main_menu::MainMenu::run).await??;
     }
     Ok(())
 }
