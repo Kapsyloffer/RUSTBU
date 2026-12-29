@@ -156,6 +156,12 @@ fn apply_turn(
 // Hand the turn over and check whether someone won.
 fn end_turn(game: &mut Game, url: &str) {
     game.next_turn();
+    println!(
+        "Game {}, next: {:?}{}",
+        url,
+        game.get_turn(),
+        game.display()
+    );
     for board in game.get_boards() {
         let winner = Board::check_winner(&board);
         if winner != Tile::Empty {
