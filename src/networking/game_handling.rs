@@ -1,10 +1,13 @@
 use super::{
-    game_holder::{GameHolder, Room, AI_PLAYER, NO_PLAYER},
+    game_holder::{GameHolder, Room, CHUM_B, CHUM_W, NO_PLAYER},
     game_packets::{LobbyInfo, ServerMsg},
     handle_socket::Conn,
     move_handling::schedule_ai_if_its_turn,
 };
-use crate::rules::{game_instance::Game, game_tile::Tile};
+use crate::{
+    networking::game_holder::ai_name,
+    rules::{game_instance::Game, game_tile::Tile},
+};
 
 const MAX_NAME_LEN: usize = 32;
 const MAX_CHAT_LEN: usize = 500;
@@ -19,7 +22,7 @@ fn check_player_id(player_id: &str) -> Result<(), String> {
             "player_id is longer than {MAX_NAME_LEN} characters"
         ));
     }
-    if player_id == NO_PLAYER || player_id == AI_PLAYER {
+    if [NO_PLAYER, CHUM_W, CHUM_B].contains(&player_id) {
         return Err(format!("player_id '{player_id}' is reserved"));
     }
     return Ok(());
@@ -31,6 +34,7 @@ pub(crate) fn create_game(
     player_id: String,
     color: Tile,
     ai: bool,
+    ai_vs_ai: bool,
     public: bool,
 ) {
     if let Err(reason) = check_player_id(&player_id) {
@@ -51,10 +55,16 @@ pub(crate) fn create_game(
     };
 
     let mut room = Room::new(public);
-    room.game.add_player(player_id.clone(), Some(color));
-    if ai {
-        room.game.add_player(String::from(AI_PLAYER), None);
+    if !ai_vs_ai {
+        room.game.add_player(player_id.clone(), Some(color));
     }
+    for seat in [Tile::Black, Tile::White] {
+        if ai_vs_ai || (ai && seat != color) {
+            room.game.add_player(ai_name(seat).to_owned(), Some(seat));
+        }
+    }
+    // No seat = Spectate
+    let color = room.game.is_player(&player_id);
 
     // Subscribe before anything is published, so nothing is missed.
     let rx = room.tx.subscribe();

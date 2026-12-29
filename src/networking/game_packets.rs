@@ -37,6 +37,8 @@ pub(crate) enum ClientMsg {
         #[serde(default)]
         ai: bool, // Play with Chumbucket?
         #[serde(default)]
+        ai_vs_ai: bool, // Two Chumbuckets, used for TUI debugging
+        #[serde(default)]
         public: bool, // List in the lobby browser?
     },
 

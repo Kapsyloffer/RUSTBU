@@ -1,4 +1,4 @@
-use rand::{Rng, distributions::Uniform};
+use rand::{distributions::Uniform, Rng};
 use serde::Serialize;
 
 use super::{game_board::Board, game_tile::Tile};

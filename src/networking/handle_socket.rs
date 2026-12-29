@@ -156,8 +156,9 @@ pub(crate) fn handle_text(text: &str, conn: &mut Conn, game_holder: &GameHolder)
             player_id,
             color,
             ai,
+            ai_vs_ai,
             public,
-        } => create_game(conn, game_holder, player_id, color, ai, public),
+        } => create_game(conn, game_holder, player_id, color, ai, ai_vs_ai, public),
         ClientMsg::JoinGame { url, player_id } => join_game(conn, game_holder, url, player_id),
         ClientMsg::LeaveGame => conn.unwatch_room(),
         ClientMsg::Action { move_p, move_a } => {

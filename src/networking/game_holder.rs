@@ -11,8 +11,17 @@ use crate::rules::{game_instance::Game, game_tile::Tile};
 
 // Placeholder `Game` uses for an empty seat.
 pub(crate) const NO_PLAYER: &str = "None";
-// Player id the AI plays under.
-pub(crate) const AI_PLAYER: &str = "ChumBucketAI";
+
+pub(crate) const CHUM_B: &str = "ChumBucketB";
+pub(crate) const CHUM_W: &str = "ChumBucketW";
+
+pub(crate) fn ai_name(color: Tile) -> &'static str {
+    match color {
+        Tile::Black => CHUM_B,
+        Tile::White => CHUM_W,
+        Tile::Empty => unreachable!("the AI needs a colour"),
+    }
+}
 
 // How many messages a slow client may fall behind before it skips some.
 // Every `State` is a full snapshot, so skipping is harmless for game state.

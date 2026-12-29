@@ -32,8 +32,9 @@ impl MainMenu {
 
     fn draw(&self, frame: &mut Frame) {
         let full = frame.area();
-        let [_, menu_field, _] = Layout::horizontal([Constraint::Fill(1);3]).areas(full);
-        let [_, title, browse, host, options, _] = Layout::vertical([Constraint::Fill(1); 6]).areas(menu_field);
+        let [_, menu_field, _] = Layout::horizontal([Constraint::Fill(1); 3]).areas(full);
+        let [_, title, browse, host, options, _] =
+            Layout::vertical([Constraint::Fill(1); 6]).areas(menu_field);
 
         frame.render_widget(Block::bordered().title("Main Menu"), title);
 

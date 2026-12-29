@@ -1,7 +1,7 @@
 use crate::{
     ai::chum_bucket::ChumBucket,
     networking::{
-        game_holder::{GameHolder, AI_PLAYER},
+        game_holder::{ai_name, GameHolder},
         game_packets::{LastMove, RoomStatus},
     },
     rules::{game_board::Board, game_instance::Game, game_tile::Tile},
@@ -175,7 +175,7 @@ pub(crate) fn schedule_ai_if_its_turn(game_holder: &GameHolder, url: &str) {
         };
         let turn = room.game.get_turn();
         if room.status() != RoomStatus::InProgress
-            || room.game.is_player(&String::from(AI_PLAYER)) != turn
+            || room.game.is_player(&ai_name(turn).to_owned()) != turn
         {
             return;
         }
@@ -211,6 +211,8 @@ pub(crate) fn schedule_ai_if_its_turn(game_holder: &GameHolder, url: &str) {
                 room.last_move = Some(LastMove { move_p, move_a });
                 end_turn(&mut room.game, &url);
                 room.publish();
+                drop(rooms);
+                schedule_ai_if_its_turn(&game_holder, &url);
             }
             Err(reason) => eprintln!("ChumBucket tried an illegal move in {}: {}", url, reason),
         }
