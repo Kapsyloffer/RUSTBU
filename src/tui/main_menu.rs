@@ -1,9 +1,10 @@
 use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::layout::Flex;
 use ratatui::prelude::*;
-use ratatui::widgets::Block;
+use ratatui::widgets::{Block, Paragraph};
 use ratatui::DefaultTerminal;
 
-use crate::tui::options;
+use crate::tui::options::OptionsMenu;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Button {
@@ -49,7 +50,7 @@ impl MainMenu {
                         Button::Browse => todo!(),
                         Button::Host => todo!(),
                         Button::Join => todo!(),
-                        Button::Options => todo!(), //Options::default().main_loop(terminal)?,
+                        Button::Options => OptionsMenu::run()?,
                     },
                     _ => (),
                 }
@@ -60,24 +61,31 @@ impl MainMenu {
 
     fn draw(&self, frame: &mut Frame) {
         let full = frame.area();
-        let [_, menu_field, _] = Layout::horizontal([Constraint::Fill(1); 3]).areas(full);
-        let [_, title, browse, host, join, options, _] =
-            Layout::vertical([Constraint::Fill(1); 7]).areas(menu_field);
+        let [menu_field] = Layout::horizontal([Constraint::Length(24)])
+            .flex(Flex::Center)
+            .areas(full);
+        let [title, browse, host, join, options] = Layout::vertical([Constraint::Length(3); 5])
+            .flex(Flex::Center)
+            .areas(menu_field);
 
-        frame.render_widget(Block::bordered().title("Main Menu"), title);
+        frame.render_widget(Block::bordered().title("RUSTBU"), title);
 
-        let button = |b: Button, name: &'static str| {
+        let mut button = |b: Button, name: &'static str, area: Rect| {
             let color = if BUTTONS[self.selected] == b {
-                Color::Green
+                Color::Yellow
             } else {
                 Color::Reset
             };
-            Block::bordered().title(name).bg(color)
+            let block = Block::bordered().border_style(color);
+            let text_area = block.inner(area).centered_vertically(Constraint::Length(1));
+
+            frame.render_widget(block, area);
+            frame.render_widget(Paragraph::new(name).fg(Color::Red).centered(), text_area);
         };
 
-        frame.render_widget(button(Button::Browse, "Browse"), browse);
-        frame.render_widget(button(Button::Host, "Host"), host);
-        frame.render_widget(button(Button::Join, "Join"), join);
-        frame.render_widget(button(Button::Options, "Options"), options);
+        button(Button::Browse, "Browse", browse);
+        button(Button::Host, "Host", host);
+        button(Button::Join, "Join", join);
+        button(Button::Options, "Options", options);
     }
 }
